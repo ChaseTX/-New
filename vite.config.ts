@@ -98,6 +98,25 @@ const VARIANT_META: Record<string, {
       'Service status monitoring',
     ],
   },
+  happy: {
+    title: 'Happy Monitor - Good News & Global Progress',
+    description: 'Curated positive news, progress data, and uplifting stories from around the world.',
+    keywords: 'good news, positive news, global progress, happy news, uplifting stories, human achievement, science breakthroughs, conservation wins',
+    url: 'https://happy.worldmonitor.app/',
+    siteName: 'Happy Monitor',
+    shortName: 'HappyMonitor',
+    subject: 'Good News, Global Progress, and Human Achievement',
+    classification: 'Positive News Dashboard, Progress Tracker',
+    categories: ['news', 'lifestyle'],
+    features: [
+      'Curated positive news',
+      'Global progress tracking',
+      'Live humanity counters',
+      'Science breakthrough feed',
+      'Conservation tracker',
+      'Renewable energy dashboard',
+    ],
+  },
   finance: {
     title: 'Finance Monitor - Real-Time Markets & Trading Dashboard',
     description: 'Real-time finance and trading dashboard tracking global markets, stock exchanges, central banks, commodities, forex, crypto, and economic indicators worldwide.',
@@ -131,7 +150,7 @@ function htmlVariantPlugin(): Plugin {
   return {
     name: 'html-variant',
     transformIndexHtml(html) {
-      return html
+      let result = html
         .replace(/<title>.*?<\/title>/, `<title>${activeMeta.title}</title>`)
         .replace(/<meta name="title" content=".*?" \/>/, `<meta name="title" content="${activeMeta.title}" />`)
         .replace(/<meta name="description" content=".*?" \/>/, `<meta name="description" content="${activeMeta.description}" />`)
@@ -152,6 +171,34 @@ function htmlVariantPlugin(): Plugin {
         .replace(/"url": "https:\/\/worldmonitor\.app\/"/, `"url": "${activeMeta.url}"`)
         .replace(/"description": "Real-time global intelligence dashboard with live news, markets, military tracking, infrastructure monitoring, and geopolitical data."/, `"description": "${activeMeta.description}"`)
         .replace(/"featureList": \[[\s\S]*?\]/, `"featureList": ${JSON.stringify(activeMeta.features, null, 8).replace(/\n/g, '\n      ')}`);
+
+      // Theme-color meta — warm cream for happy variant
+      if (activeVariant === 'happy') {
+        result = result.replace(
+          /<meta name="theme-color" content=".*?" \/>/,
+          '<meta name="theme-color" content="#FAFAF5" />'
+        );
+      }
+
+      // Inject build-time variant into the inline script so data-variant is set before CSS loads.
+      // Force the variant (don't let stale localStorage override the build-time setting).
+      if (activeVariant !== 'full') {
+        result = result.replace(
+          /if\(v\)document\.documentElement\.dataset\.variant=v;/,
+          `v='${activeVariant}';document.documentElement.dataset.variant=v;`
+        );
+      }
+
+      // Favicon variant paths — replace /favico/ paths with variant-specific subdirectory
+      if (activeVariant !== 'full') {
+        result = result
+          .replace(/\/favico\/favicon/g, `/favico/${activeVariant}/favicon`)
+          .replace(/\/favico\/apple-touch-icon/g, `/favico/${activeVariant}/apple-touch-icon`)
+          .replace(/\/favico\/android-chrome/g, `/favico/${activeVariant}/android-chrome`)
+          .replace(/\/favico\/og-image/g, `/favico/${activeVariant}/og-image`);
+      }
+
+      return result;
     },
   };
 }
